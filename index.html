@@ -19,6 +19,8 @@ h1,h2,h3{font-weight:800;line-height:1.15}
 h2.sec-title{font-size:clamp(1.6rem,4vw,2.3rem);margin-bottom:8px}
 p.sec-sub{color:var(--mut);margin-bottom:28px;max-width:640px}
 section{padding:72px 0}
+.tab-panel{display:none;min-height:70vh}
+.tab-panel.active{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
 .btn{display:inline-flex;align-items:center;gap:8px;background:var(--ac);color:#0b0f19;font-weight:700;border:none;border-radius:999px;padding:11px 22px;cursor:pointer;font-size:.95rem;transition:transform .15s,opacity .15s}
 .btn:hover{transform:translateY(-1px);opacity:.92}
@@ -33,6 +35,7 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;heigh
 nav{display:flex;gap:22px}
 nav a{color:var(--mut);font-weight:600;font-size:.92rem}
 nav a:hover{color:var(--ink)}
+nav a.active{color:var(--ac)}
 .nav-toggle{display:none;background:none;border:none;color:var(--ink);font-size:1.4rem;cursor:pointer}
 @media(max-width:720px){nav{position:fixed;inset:64px 0 0 0;background:var(--bg2);flex-direction:column;padding:24px;gap:18px;transform:translateX(100%);transition:transform .25s;z-index:39}
 nav.open{transform:translateX(0)}
@@ -158,18 +161,20 @@ body.admin-mode .mini-move{display:flex}
   <div class="wrap">
     <div class="brand" id="siteName" contenteditable="false">Keyaan</div>
     <nav id="mainNav">
+      <a href="#home">Home</a>
       <a href="#about">About</a>
       <a href="#skills">Skills</a>
       <a href="#projects">Projects</a>
       <a href="#gallery">Gallery</a>
       <a href="#timeline">Timeline</a>
+      <a href="#connect">Connect</a>
       <a href="#contact">Contact</a>
     </nav>
     <button class="nav-toggle" id="navToggle" type="button">☰</button>
   </div>
 </header>
 
-<section class="hero">
+<section class="hero tab-panel" id="home">
   <div class="wrap">
     <div class="hero-img-wrap img-edit-wrap">
       <img class="hero-img" id="profileImg" src="" alt="Profile photo">
@@ -184,14 +189,14 @@ body.admin-mode .mini-move{display:flex}
   </div>
 </section>
 
-<section id="about">
+<section id="about" class="tab-panel">
   <div class="wrap">
     <h2 class="sec-title">About</h2>
     <p class="about-text" id="aboutText" contenteditable="false">Tell your story here.</p>
   </div>
 </section>
 
-<section id="skills">
+<section id="skills" class="tab-panel">
   <div class="wrap">
     <h2 class="sec-title">Skills</h2>
     <p class="sec-sub">What I'm good at.</p>
@@ -200,7 +205,7 @@ body.admin-mode .mini-move{display:flex}
   </div>
 </section>
 
-<section id="projects">
+<section id="projects" class="tab-panel">
   <div class="wrap">
     <h2 class="sec-title">Projects</h2>
     <p class="sec-sub">Things I've made.</p>
@@ -208,7 +213,7 @@ body.admin-mode .mini-move{display:flex}
   </div>
 </section>
 
-<section id="gallery">
+<section id="gallery" class="tab-panel">
   <div class="wrap">
     <h2 class="sec-title">Gallery</h2>
     <p class="sec-sub">A few extra shots.</p>
@@ -216,7 +221,7 @@ body.admin-mode .mini-move{display:flex}
   </div>
 </section>
 
-<section id="timeline">
+<section id="timeline" class="tab-panel">
   <div class="wrap">
     <h2 class="sec-title">Timeline</h2>
     <p class="sec-sub">Education, experience &amp; achievements.</p>
@@ -225,7 +230,7 @@ body.admin-mode .mini-move{display:flex}
   </div>
 </section>
 
-<section id="connect">
+<section id="connect" class="tab-panel">
   <div class="wrap">
     <h2 class="sec-title">Find me online</h2>
     <div class="social-row" id="socialRow"></div>
@@ -233,7 +238,7 @@ body.admin-mode .mini-move{display:flex}
   </div>
 </section>
 
-<section id="contact">
+<section id="contact" class="tab-panel">
   <div class="wrap contact-grid">
     <div class="contact-info">
       <h2 class="sec-title">Contact</h2>
@@ -302,9 +307,14 @@ body.admin-mode .mini-move{display:flex}
 // ---------------------------------------------------------------
 // 1. CONFIG — fill these in after you create your Supabase project
 // ---------------------------------------------------------------
-const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const SUPABASE_URL = 'https://xhecoehhfloajrxievzu.supabase.co/';
+const SUPABASE_ANON_KEY = 'sb_publishable_AO3Wpe7uL5kX_SnkYPV9rw_ItH7nL5E';
 const BUCKET = 'keyaan-portfolio';
+// Formspree: create a form at formspree.io, paste its endpoint below
+// (looks like https://formspree.io/f/abcdwxyz). Leave the default
+// value as-is to skip Formspree and only log messages in Supabase.
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mzegbany';
+const formspreeConfigured = !FORMSPREE_ENDPOINT.includes('YOUR_FORM_ID');
 
 const configured = !SUPABASE_URL.startsWith('YOUR_') && !SUPABASE_ANON_KEY.startsWith('YOUR_');
 const sb = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -607,6 +617,24 @@ function wireAdminGuardedClicks(){
 }
 
 // ---------------------------------------------------------------
+// 4b. TAB ROUTING — each nav item is its own page/area, not a
+//     scroll-to anchor on one long page.
+// ---------------------------------------------------------------
+const TAB_IDS=['home','about','skills','projects','gallery','timeline','connect','contact'];
+function route(){
+  let h=(location.hash||'#home').slice(1);
+  if(!TAB_IDS.includes(h)) h='home';
+  TAB_IDS.forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.classList.toggle('active', id===h);
+  });
+  $$('#mainNav a').forEach(a=>a.classList.toggle('active', a.getAttribute('href')==='#'+h));
+  window.scrollTo(0,0);
+  $('#mainNav').classList.remove('open');
+}
+window.addEventListener('hashchange', route);
+
+// ---------------------------------------------------------------
 // 5. MODALS & EVENTS
 // ---------------------------------------------------------------
 $('#scrim').onclick=closeModals;
@@ -685,19 +713,33 @@ $('#changePinBtn').onclick=async()=>{
 
 $('#contactForm').addEventListener('submit', async e=>{
   e.preventDefault();
-  if(!sb){ toast('Set up Supabase first'); return; }
   const name=$('#cfName').value.trim(), email=$('#cfEmail').value.trim(), message=$('#cfMessage').value.trim();
   if(!name||!email||!message) return;
-  const { error } = await sb.from('messages').insert({name,email,message});
-  if(error){ toast('Could not send: '+error.message); return; }
-  $('#contactForm').reset();
-  toast('Message sent — thank you!');
+  let ok=false, lastError='';
+  if(sb){
+    const { error } = await sb.from('messages').insert({name,email,message});
+    if(!error) ok=true; else lastError=error.message;
+  }
+  if(formspreeConfigured){
+    try{
+      const res=await fetch(FORMSPREE_ENDPOINT,{
+        method:'POST',
+        headers:{'Accept':'application/json','Content-Type':'application/json'},
+        body:JSON.stringify({name,email,message})
+      });
+      if(res.ok) ok=true; else lastError='Formspree error';
+    }catch(err){ lastError=err.message; }
+  }
+  if(!sb && !formspreeConfigured){ toast('Set up Supabase and/or Formspree first'); return; }
+  if(ok){ $('#contactForm').reset(); toast('Message sent — thank you!'); }
+  else toast('Could not send: '+lastError);
 });
 
 // ---------------------------------------------------------------
 // 6. BOOT
 // ---------------------------------------------------------------
 loadAll().then(()=>{
+  route();
   if(sb && PIN){
     sb.rpc('verify_admin',{pin:PIN}).then(({data})=>{ if(data) setAdminMode(true); else sessionStorage.removeItem('kp_pin'); });
   }
